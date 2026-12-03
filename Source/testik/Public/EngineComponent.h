@@ -96,10 +96,10 @@ private:
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine", meta = (ClampMin = "0.0", ClampMax = "10.0"))
 	float Load = 0.0f;
 
-	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", Units = "L/s"))
+	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", ToolTip = "Fuel consumption in liters per second at zero load."))
 	float MinFuelConsumptionPerSecond = 0.2f;
 
-	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", Units = "L/s"))
+	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", ToolTip = "Fuel consumption in liters per second at maximum load."))
 	float MaxFuelConsumptionPerSecond = 1.0f;
 
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine")

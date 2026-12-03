@@ -38,9 +38,14 @@ void UEngineComponent::SetRunningState(bool bRunning)
 
 void UEngineComponent::SetOverheatedState(bool bNewOverheated)
 {
-	if (bOverheated != bNewOverheated)
+	const bool bMustStop = bNewOverheated && bIsRunning;
+	if (bOverheated != bNewOverheated || bMustStop)
 	{
 		bOverheated = bNewOverheated;
+		if (bMustStop)
+		{
+			bIsRunning = false;
+		}
 		OnStateChanged.Broadcast(bIsRunning, bOverheated);
 	}
 }
@@ -133,10 +138,15 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const float RunningTime = FMath::Clamp(ConsumedFuel / FuelConsumptionPerSecond, 0.0f, PlannedRunningTime);
 	if (TimeToOverheat <= DeltaTime && TimeToOverheat <= TimeToEmpty)
 	{
-		StopEngine();
+		// Reach the threshold before notifying listeners about the stop.
+		UpdateTemperature(RunningTime, 0.0f);
 		SetOverheatedState(true);
+		UpdateTemperature(0.0f, DeltaTime - RunningTime);
 	}
-	UpdateTemperature(RunningTime, DeltaTime - RunningTime);
+	else
+	{
+		UpdateTemperature(RunningTime, DeltaTime - RunningTime);
+	}
 	if (TimeToEmpty <= DeltaTime || ConsumedFuel < RequestedFuel || FuelTank->GetCurrentFuel() <= 0.0f)
 	{
 		StopEngine();
