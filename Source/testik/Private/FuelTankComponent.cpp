@@ -43,6 +43,10 @@ float UFuelTankComponent::ConsumeFuel(float RequestedAmount)
 
 	const float ConsumedAmount = FMath::Min(RequestedAmount, CurrentFuel);
 	CurrentFuel = FMath::Max(0.0f, CurrentFuel - ConsumedAmount);
+	if (ConsumedAmount > 0.0f)
+	{
+		OnFuelChanged.Broadcast(CurrentFuel);
+	}
 
 	return ConsumedAmount;
 }

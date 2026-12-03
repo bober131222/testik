@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "FuelTankComponent.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFuelChanged, float, CurrentFuel);
+
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class TESTIK_API UFuelTankComponent : public UActorComponent
@@ -15,6 +17,9 @@ class TESTIK_API UFuelTankComponent : public UActorComponent
 public:	
 	// Sets default values for this component's properties
 	UFuelTankComponent();
+
+	UPROPERTY(BlueprintAssignable, Category = "Fuel|Events")
+	FFuelChanged OnFuelChanged;
 	UFUNCTION(BlueprintCallable, Category = "Fuel")
 	float ConsumeFuel(float RequestedAmount);
 

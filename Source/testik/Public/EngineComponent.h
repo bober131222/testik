@@ -7,6 +7,9 @@
 #include "EngineComponent.generated.h"
 class UFuelTankComponent;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEngineStateChanged, bool, bRunning, bool, bOverheated);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEngineValueChanged, float, Value);
+
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class TESTIK_API UEngineComponent : public UActorComponent
@@ -16,6 +19,18 @@ class TESTIK_API UEngineComponent : public UActorComponent
 public:	
 	// Sets default values for this component's properties
 	UEngineComponent();
+
+	UPROPERTY(BlueprintAssignable, Category = "Engine|Events")
+	FEngineStateChanged OnStateChanged;
+
+	UPROPERTY(BlueprintAssignable, Category = "Engine|Events")
+	FEngineValueChanged OnLoadChanged;
+
+	UPROPERTY(BlueprintAssignable, Category = "Engine|Events")
+	FEngineValueChanged OnTemperatureChanged;
+
+	UFUNCTION(BlueprintPure, Category = "Engine")
+	bool IsRunning() const { return bIsRunning; }
 
 	UFUNCTION(BlueprintCallable, Category = "Engine")
 	void SetFuelTank(UFuelTankComponent* InFuelTank);
@@ -38,6 +53,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Engine")
 	float GetTemperature() const { return Temperature; }
 
+	UFUNCTION(BlueprintPure, Category = "Engine")
+	bool IsOverheated() const { return bOverheated; }
+
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
@@ -47,7 +65,18 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
+	void SetRunningState(bool bRunning);
+	void SetOverheatedState(bool bNewOverheated);
 	void UpdateTemperature(float RunningTime, float CoolingTime);
+
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature")
+	float OverheatTemperature = 100.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature")
+	float RestartTemperature = 80.0f;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Engine|Temperature")
+	bool bOverheated = false;
 
 	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "20.0"))
 	float InitialTemperature = 20.0f;

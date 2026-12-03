@@ -16,22 +16,45 @@ void UEngineComponent::SetFuelTank(UFuelTankComponent* InFuelTank)
 void UEngineComponent::StartEngine()
 {
 	const float FuelConsumptionPerSecond = GetFuelConsumptionPerSecond();
-	bIsRunning = IsValid(FuelTank)
+	SetRunningState(!bOverheated && Temperature < OverheatTemperature && IsValid(FuelTank)
 		&& FuelTank->GetCurrentFuel() > 0.0f
 		&& FMath::IsFinite(FuelConsumptionPerSecond)
-		&& FuelConsumptionPerSecond > 0.0f;
+		&& FuelConsumptionPerSecond > 0.0f);
 }
 
 void UEngineComponent::StopEngine()
 {
-	bIsRunning = false;
+	SetRunningState(false);
+}
+
+void UEngineComponent::SetRunningState(bool bRunning)
+{
+	if (bIsRunning != bRunning)
+	{
+		bIsRunning = bRunning;
+		OnStateChanged.Broadcast(bIsRunning, bOverheated);
+	}
+}
+
+void UEngineComponent::SetOverheatedState(bool bNewOverheated)
+{
+	if (bOverheated != bNewOverheated)
+	{
+		bOverheated = bNewOverheated;
+		OnStateChanged.Broadcast(bIsRunning, bOverheated);
+	}
 }
 
 void UEngineComponent::SetLoad(float InLoad)
 {
 	if (FMath::IsFinite(InLoad))
 	{
-		Load = FMath::Clamp(InLoad, 0.0f, 10.0f);
+		const float NewLoad = FMath::Clamp(InLoad, 0.0f, 10.0f);
+		if (Load != NewLoad)
+		{
+			Load = NewLoad;
+			OnLoadChanged.Broadcast(Load);
+		}
 	}
 }
 
@@ -62,6 +85,15 @@ void UEngineComponent::BeginPlay()
 
 	MinTemperature = FMath::IsFinite(MinTemperature) ? FMath::Max(20.0f, MinTemperature) : 20.0f;
 	Temperature = FMath::IsFinite(InitialTemperature) ? FMath::Max(MinTemperature, InitialTemperature) : MinTemperature;
+	OverheatTemperature = FMath::IsFinite(OverheatTemperature) && OverheatTemperature > MinTemperature
+		? OverheatTemperature : FMath::Max(100.0f, MinTemperature + 1.0f);
+	RestartTemperature = FMath::IsFinite(RestartTemperature)
+		? FMath::Clamp(RestartTemperature, MinTemperature, OverheatTemperature) : MinTemperature;
+	if (RestartTemperature >= OverheatTemperature)
+	{
+		RestartTemperature = MinTemperature;
+	}
+	bOverheated = Temperature >= OverheatTemperature;
 	
 }
 
@@ -85,16 +117,27 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const float FuelConsumptionPerSecond = GetFuelConsumptionPerSecond();
 	if (!IsValid(FuelTank) || !FMath::IsFinite(FuelConsumptionPerSecond) || FuelConsumptionPerSecond <= 0.0f)
 	{
-		bIsRunning = false;
+		StopEngine();
 		UpdateTemperature(0.0f, DeltaTime);
 		return;
 	}
 
-	const float RequestedFuel = FuelConsumptionPerSecond * DeltaTime;
+	const float Heating = FMath::IsFinite(MaxHeatingRate) ? FMath::Max(0.0f, MaxHeatingRate) : 10.0f;
+	const float HeatingPerSecond = Heating * (Load / 10.0f);
+	const float TimeToOverheat = Temperature >= OverheatTemperature ? 0.0f
+		: (HeatingPerSecond > 0.0f ? (OverheatTemperature - Temperature) / HeatingPerSecond : MAX_flt);
+	const float TimeToEmpty = FuelTank->GetCurrentFuel() / FuelConsumptionPerSecond;
+	const float PlannedRunningTime = FMath::Min(DeltaTime, FMath::Min(TimeToOverheat, TimeToEmpty));
+	const float RequestedFuel = FuelConsumptionPerSecond * PlannedRunningTime;
 	const float ConsumedFuel = FuelTank->ConsumeFuel(RequestedFuel);
-	const float RunningTime = FMath::Clamp(ConsumedFuel / FuelConsumptionPerSecond, 0.0f, DeltaTime);
+	const float RunningTime = FMath::Clamp(ConsumedFuel / FuelConsumptionPerSecond, 0.0f, PlannedRunningTime);
+	if (TimeToOverheat <= DeltaTime && TimeToOverheat <= TimeToEmpty)
+	{
+		StopEngine();
+		SetOverheatedState(true);
+	}
 	UpdateTemperature(RunningTime, DeltaTime - RunningTime);
-	if (ConsumedFuel < RequestedFuel || FuelTank->GetCurrentFuel() <= 0.0f)
+	if (TimeToEmpty <= DeltaTime || ConsumedFuel < RequestedFuel || FuelTank->GetCurrentFuel() <= 0.0f)
 	{
 		StopEngine();
 	}
@@ -102,9 +145,18 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 
 void UEngineComponent::UpdateTemperature(float RunningTime, float CoolingTime)
 {
+	const float PreviousTemperature = Temperature;
 	const float Heating = FMath::IsFinite(MaxHeatingRate) ? FMath::Max(0.0f, MaxHeatingRate) : 10.0f;
 	const float Cooling = FMath::IsFinite(CoolingRate) ? FMath::Max(0.0f, CoolingRate) : 5.0f;
 	Temperature = FMath::Max(MinTemperature,
 		Temperature + Heating * (Load / 10.0f) * RunningTime - Cooling * CoolingTime);
+	if (bOverheated && Temperature <= RestartTemperature)
+	{
+		SetOverheatedState(false);
+	}
+	if (Temperature != PreviousTemperature)
+	{
+		OnTemperatureChanged.Broadcast(Temperature);
+	}
 }
 
