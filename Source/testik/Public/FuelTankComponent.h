@@ -18,6 +18,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Fuel")
 	float ConsumeFuel(float RequestedAmount);
 
+	UFUNCTION(BlueprintPure, Category = "Fuel")
+	float GetCurrentFuel() const { return CurrentFuel; }
+
 
 protected:
 	// Called when the game starts

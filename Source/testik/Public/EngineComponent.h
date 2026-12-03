@@ -1,0 +1,61 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "EngineComponent.generated.h"
+class UFuelTankComponent;
+
+
+UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+class TESTIK_API UEngineComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:	
+	// Sets default values for this component's properties
+	UEngineComponent();
+
+	UFUNCTION(BlueprintCallable, Category = "Engine")
+	void SetFuelTank(UFuelTankComponent* InFuelTank);
+
+	UFUNCTION(BlueprintCallable, Category = "Engine")
+	void StartEngine();
+
+	UFUNCTION(BlueprintCallable, Category = "Engine")
+	void StopEngine();
+
+	UFUNCTION(BlueprintCallable, Category = "Engine")
+	void SetLoad(float InLoad);
+
+	UFUNCTION(BlueprintPure, Category = "Engine")
+	float GetLoad() const { return Load; }
+
+	UFUNCTION(BlueprintPure, Category = "Engine")
+	float GetFuelConsumptionPerSecond() const;
+
+protected:
+	// Called when the game starts
+	virtual void BeginPlay() override;
+
+public:	
+	// Called every frame
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+private:
+	UPROPERTY(VisibleInstanceOnly, Category = "Engine", meta = (ClampMin = "0.0", ClampMax = "10.0"))
+	float Load = 0.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", Units = "L/s"))
+	float MinFuelConsumptionPerSecond = 0.2f;
+
+	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", Units = "L/s"))
+	float MaxFuelConsumptionPerSecond = 1.0f;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Engine")
+	bool bIsRunning = false;
+
+	UPROPERTY()
+	TObjectPtr<UFuelTankComponent> FuelTank = nullptr;
+};
