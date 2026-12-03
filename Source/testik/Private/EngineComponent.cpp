@@ -99,6 +99,7 @@ void UEngineComponent::BeginPlay()
 		RestartTemperature = MinTemperature;
 	}
 	bOverheated = Temperature >= OverheatTemperature;
+	SetLoad(FMath::IsFinite(InitialLoad) ? InitialLoad : 0.0f);
 	
 }
 

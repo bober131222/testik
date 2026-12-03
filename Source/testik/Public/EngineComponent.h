@@ -93,6 +93,9 @@ private:
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine|Temperature")
 	float Temperature = 20.0f;
 
+	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", ClampMax = "10.0", UIMin = "0.0", UIMax = "10.0"))
+	float InitialLoad = 0.0f;
+
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine", meta = (ClampMin = "0.0", ClampMax = "10.0"))
 	float Load = 0.0f;
 
