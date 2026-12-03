@@ -38,6 +38,57 @@
 
 Далее панель обновляется по событиям компонентов. При закрытии виджета подписки снимаются. Widget Tick, таймеров опроса и опрашивающих UMG bindings нет.
 
+## Структура репозитория
+
+Основные файлы задания:
+
+| Файл | Назначение |
+| --- | --- |
+| `Source/testik/Public/EngineComponent.h` | API двигателя, настройки и делегаты |
+| `Source/testik/Private/EngineComponent.cpp` | Расход топлива, нагрузка, температура и состояние двигателя |
+| `Source/testik/Public/FuelTankComponent.h` | API бака, начальный запас и событие изменения топлива |
+| `Source/testik/Private/FuelTankComponent.cpp` | Хранение и списание топлива |
+| `Content/BP_Vehicle.uasset` | Blueprint транспортного средства с обоими компонентами |
+| `Content/WBP_EngineDashboard.uasset` | Интерфейс управления и подписки на события |
+| `Content/NewMap.umap` | Уровень с двумя независимыми Actor |
+| `README.md` | Документация проекта |
+
+Стандартные и служебные файлы:
+
+| Файл | Назначение |
+| --- | --- |
+| `testik.uproject` | Описание проекта Unreal Engine |
+| `Source/testik.Target.cs` | Цель сборки игры |
+| `Source/testikEditor.Target.cs` | Цель сборки редактора |
+| `Source/testik/testik.Build.cs` | Зависимости игрового модуля |
+| `Source/testik/testik.cpp` | Регистрация игрового модуля |
+| `Source/testik/testik.h` | Заголовок игрового модуля |
+| `Config/DefaultEngine.ini` | Настройки движка и стартовой карты |
+| `Config/DefaultGame.ini` | Настройки проекта |
+| `Config/DefaultInput.ini` | Настройки ввода |
+| `Config/DefaultEditor.ini` | Настройки редактора (пустой файл) |
+| `.vsconfig` | Конфигурация компонентов Visual Studio |
+| `.gitignore` | Исключения для Git |
+| `.gitattributes` | Правила обработки текстовых файлов Git |
+
+## Дополнительно к обязательному заданию
+
+Реализованы автоматизированные проверки (пункт 7 ТЗ), в том числе проверка разных шагов времени, некорректных значений и подписок UI. Также добавлены служебные инструменты для сборки и создания Blueprint. Они не добавляют игровых механик.
+
+| Файл | Назначение |
+| --- | --- |
+| `Source/AssignmentEditor/AssignmentEditor.Build.cs` | Зависимости редакторского модуля |
+| `Source/AssignmentEditor/Private/AssignmentEditor.cpp` | Регистрация редакторского модуля |
+| `Source/AssignmentEditor/Private/SetupDashboardCommandlet.h` | Объявление инструмента генерации Blueprint и запуска проверок |
+| `Source/AssignmentEditor/Private/SetupDashboardCommandlet.cpp` | Создание Blueprint-графов и вызов тестов в режиме Verify |
+| `Source/AssignmentEditor/Private/VerifyAssignment.h` | Объявление функции проверки |
+| `Source/AssignmentEditor/Private/VerifyAssignment.cpp` | Автоматизированные проверки |
+| `Scripts/Build-Development.ps1` | Альтернативный скрипт сборки |
+| `Scripts/Verify-Assignment.ps1` | Запуск автоматизированных проверок |
+| `Docs/VERIFICATION.md` | Результаты предыдущего прогона |
+
+Редакторский генератор не требуется для обычного запуска уровня: готовые Blueprint уже сохранены в Content.
+
 ## Результаты проверок
 
 Автоматизированные тесты C++-компонентов и Blueprint-событий подготовлены и запущены с помощью ИИ. В предыдущем прогоне от 04.12.2026 (UE 5.8.4, Development Editor) все девять сценариев прошли:
