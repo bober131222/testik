@@ -15,6 +15,9 @@ class TESTIK_API UFuelTankComponent : public UActorComponent
 public:	
 	// Sets default values for this component's properties
 	UFuelTankComponent();
+	UFUNCTION(BlueprintCallable, Category = "Fuel")
+	float ConsumeFuel(float RequestedAmount);
+
 
 protected:
 	// Called when the game starts

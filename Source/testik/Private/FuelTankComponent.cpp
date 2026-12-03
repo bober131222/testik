@@ -34,3 +34,15 @@ void UFuelTankComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	// ...
 }
 
+float UFuelTankComponent::ConsumeFuel(float RequestedAmount)
+{
+	if (!FMath::IsFinite(RequestedAmount) || RequestedAmount <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	const float ConsumedAmount = FMath::Min(RequestedAmount, CurrentFuel);
+	CurrentFuel = FMath::Max(0.0f, CurrentFuel - ConsumedAmount);
+
+	return ConsumedAmount;
+}
