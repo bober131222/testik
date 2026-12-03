@@ -60,7 +60,8 @@ void UEngineComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// ...
+	MinTemperature = FMath::IsFinite(MinTemperature) ? FMath::Max(20.0f, MinTemperature) : 20.0f;
+	Temperature = FMath::IsFinite(InitialTemperature) ? FMath::Max(MinTemperature, InitialTemperature) : MinTemperature;
 	
 }
 
@@ -70,8 +71,14 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+	if (!FMath::IsFinite(DeltaTime) || DeltaTime <= 0.0f)
+	{
+		return;
+	}
+
 	if (!bIsRunning)
 	{
+		UpdateTemperature(0.0f, DeltaTime);
 		return;
 	}
 
@@ -79,19 +86,25 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	if (!IsValid(FuelTank) || !FMath::IsFinite(FuelConsumptionPerSecond) || FuelConsumptionPerSecond <= 0.0f)
 	{
 		bIsRunning = false;
-		return;
-	}
-
-	if (!FMath::IsFinite(DeltaTime) || DeltaTime <= 0.0f)
-	{
+		UpdateTemperature(0.0f, DeltaTime);
 		return;
 	}
 
 	const float RequestedFuel = FuelConsumptionPerSecond * DeltaTime;
 	const float ConsumedFuel = FuelTank->ConsumeFuel(RequestedFuel);
+	const float RunningTime = FMath::Clamp(ConsumedFuel / FuelConsumptionPerSecond, 0.0f, DeltaTime);
+	UpdateTemperature(RunningTime, DeltaTime - RunningTime);
 	if (ConsumedFuel < RequestedFuel || FuelTank->GetCurrentFuel() <= 0.0f)
 	{
 		StopEngine();
 	}
+}
+
+void UEngineComponent::UpdateTemperature(float RunningTime, float CoolingTime)
+{
+	const float Heating = FMath::IsFinite(MaxHeatingRate) ? FMath::Max(0.0f, MaxHeatingRate) : 10.0f;
+	const float Cooling = FMath::IsFinite(CoolingRate) ? FMath::Max(0.0f, CoolingRate) : 5.0f;
+	Temperature = FMath::Max(MinTemperature,
+		Temperature + Heating * (Load / 10.0f) * RunningTime - Cooling * CoolingTime);
 }
 

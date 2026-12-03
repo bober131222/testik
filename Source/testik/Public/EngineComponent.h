@@ -35,6 +35,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Engine")
 	float GetFuelConsumptionPerSecond() const;
 
+	UFUNCTION(BlueprintPure, Category = "Engine")
+	float GetTemperature() const { return Temperature; }
+
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
@@ -44,6 +47,23 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
+	void UpdateTemperature(float RunningTime, float CoolingTime);
+
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "20.0"))
+	float InitialTemperature = 20.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "20.0"))
+	float MinTemperature = 20.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "0.0"))
+	float MaxHeatingRate = 10.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "0.0"))
+	float CoolingRate = 5.0f;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Engine|Temperature")
+	float Temperature = 20.0f;
+
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine", meta = (ClampMin = "0.0", ClampMax = "10.0"))
 	float Load = 0.0f;
 
