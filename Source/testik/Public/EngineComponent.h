@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -10,14 +8,12 @@ class UFuelTankComponent;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEngineStateChanged, bool, bRunning, bool, bOverheated);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEngineValueChanged, float, Value);
 
-
-UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class TESTIK_API UEngineComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:	
-	// Sets default values for this component's properties
 	UEngineComponent();
 
 	UPROPERTY(BlueprintAssignable, Category = "Engine|Events")
@@ -57,11 +53,9 @@ public:
 	bool IsOverheated() const { return bOverheated; }
 
 protected:
-	// Called when the game starts
 	virtual void BeginPlay() override;
 
 public:	
-	// Called every frame
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
