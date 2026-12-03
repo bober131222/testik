@@ -25,4 +25,10 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 		
+private:
+	UPROPERTY(EditAnywhere, Category = "Fuel", meta = (ClampMin = "0.0"))
+	float InitialFuel = 10.0f;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Fuel")
+	float CurrentFuel = 0.0f;
 };

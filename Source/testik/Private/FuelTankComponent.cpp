@@ -8,7 +8,7 @@ UFuelTankComponent::UFuelTankComponent()
 {
 	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
 	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
 
 	// ...
 }
@@ -19,7 +19,9 @@ void UFuelTankComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// ...
+	CurrentFuel = FMath::IsFinite(InitialFuel)
+		? FMath::Max(0.0f, InitialFuel)
+		: 0.0f;
 	
 }
 
