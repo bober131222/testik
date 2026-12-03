@@ -19,12 +19,14 @@ void Near(float Actual,float Expected,const FString& What,float Tolerance=.003f)
 void Config(UObject* O,FName Name,float V) { FindFProperty<FFloatProperty>(O->GetClass(),Name)->SetPropertyValue_InContainer(O,V); }
 struct Rig {
  UWorld* World; AActor* A; AActor* B; UEngineComponent* EA; UEngineComponent* EB; UFuelTankComponent* TA; UFuelTankComponent* TB; UUserWidget* UI;
- Rig(float Fuel=10,bool Missing=false) {
+ Rig(float Fuel=10,bool Missing=false,float MinimumTemperature=20,float StartingTemperature=20) {
   World=UWorld::CreateWorld(EWorldType::Game,false); GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); World->InitializeActorsForPlay(FURL());
   UClass* Vehicle=LoadClass<AActor>(nullptr,TEXT("/Game/BP_Vehicle.BP_Vehicle_C"));
   A=World->SpawnActor<AActor>(Vehicle); B=World->SpawnActor<AActor>(Vehicle); A->Tags.Add(TEXT("Vehicle_A")); B->Tags.Add(TEXT("Vehicle_B"));
   EA=A->FindComponentByClass<UEngineComponent>(); EB=B->FindComponentByClass<UEngineComponent>(); TA=A->FindComponentByClass<UFuelTankComponent>(); TB=B->FindComponentByClass<UFuelTankComponent>();
   Config(TA,TEXT("InitialFuel"),Fuel); if(Missing){TA->DestroyComponent();TA=nullptr;}
+  Config(EA,TEXT("MinTemperature"),MinimumTemperature);
+  Config(EA,TEXT("InitialTemperature"),StartingTemperature);
   A->DispatchBeginPlay(); B->DispatchBeginPlay();
   UClass* Dashboard=LoadClass<UUserWidget>(nullptr,TEXT("/Game/WBP_EngineDashboard.WBP_EngineDashboard_C")); UI=NewObject<UUserWidget>(World,Dashboard); UI->Initialize(); Call(TEXT("Construct"));
  }
@@ -39,6 +41,10 @@ struct Rig {
 }
 int32 VerifyAssignment(){
  Errors=0;
+ {Rig R(10,false,10,15); Near(R.EA->GetTemperature(),15,TEXT("custom initial temperature below 20")); R.Step(3); Near(R.EA->GetTemperature(),10,TEXT("cooling stops at custom minimum")); Near(R.EB->GetTemperature(),20,TEXT("custom minimum does not affect B"));}
+ {Rig R(10,false,-10,-5); Near(R.EA->GetTemperature(),-5,TEXT("negative initial Celsius temperature accepted")); R.Step(3); Near(R.EA->GetTemperature(),-10,TEXT("negative minimum Celsius temperature accepted"));}
+ {Rig R(10,false,10,5); Near(R.EA->GetTemperature(),10,TEXT("initial temperature clamped to configured minimum"));}
+ {Rig R(10,false,std::numeric_limits<float>::quiet_NaN(),std::numeric_limits<float>::quiet_NaN()); Near(R.EA->GetTemperature(),20,TEXT("invalid temperatures fall back to default"));}
  {Rig R; R.Step(3); Check(!R.EA->IsRunning()&&!R.EB->IsRunning(),TEXT("1 both off")); Near(R.TA->GetCurrentFuel(),10,TEXT("1 A fuel")); Near(R.TB->GetCurrentFuel(),10,TEXT("1 B fuel")); Near(R.EA->GetTemperature(),20,TEXT("1 A temperature")); Near(R.EB->GetTemperature(),20,TEXT("1 B temperature")); Check(R.Selected()==R.EA,TEXT("1 construct selects A"));}
  {Rig R; R.Load(50); R.Click(TEXT("StartButton")); R.Step(3); Near(R.TA->GetCurrentFuel(),8.2f,TEXT("2 fuel")); Near(R.EA->GetTemperature(),35,TEXT("2 heat")); R.Click(TEXT("StopButton")); R.Step(3); Near(R.TA->GetCurrentFuel(),8.2f,TEXT("2 stopped fuel")); Near(R.EA->GetTemperature(),20,TEXT("2 cooled"));}
  {Rig R; R.Load(100); R.Click(TEXT("StartButton")); R.Step(8); Check(!R.EA->IsRunning()&&R.EA->IsOverheated(),TEXT("3 overheat stops")); Near(R.TA->GetCurrentFuel(),2,TEXT("3 fuel")); R.Click(TEXT("StartButton")); Check(!R.EA->IsRunning(),TEXT("3 immediate restart blocked")); R.Step(4.02f); R.Click(TEXT("StartButton")); Check(R.EA->IsRunning(),TEXT("3 cooled restart"));}

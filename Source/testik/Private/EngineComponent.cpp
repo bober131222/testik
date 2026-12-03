@@ -78,7 +78,7 @@ void UEngineComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	MinTemperature = FMath::IsFinite(MinTemperature) ? FMath::Max(20.0f, MinTemperature) : 20.0f;
+	MinTemperature = FMath::IsFinite(MinTemperature) ? MinTemperature : 20.0f;
 	Temperature = FMath::IsFinite(InitialTemperature) ? FMath::Max(MinTemperature, InitialTemperature) : MinTemperature;
 	OverheatTemperature = FMath::IsFinite(OverheatTemperature) && OverheatTemperature > MinTemperature
 		? OverheatTemperature : FMath::Max(100.0f, MinTemperature + 1.0f);

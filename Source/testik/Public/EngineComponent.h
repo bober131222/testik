@@ -72,10 +72,10 @@ private:
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine|Temperature")
 	bool bOverheated = false;
 
-	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "20.0"))
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature")
 	float InitialTemperature = 20.0f;
 
-	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "20.0"))
+	UPROPERTY(EditAnywhere, Category = "Engine|Temperature")
 	float MinTemperature = 20.0f;
 
 	UPROPERTY(EditAnywhere, Category = "Engine|Temperature", meta = (ClampMin = "0.0"))
