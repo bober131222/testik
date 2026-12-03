@@ -11,7 +11,11 @@ class TESTIK_API UFuelTankComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
+<<<<<<< HEAD
 public:	
+=======
+public:
+>>>>>>> fix/assignment-compliance
 	UFuelTankComponent();
 
 	UPROPERTY(BlueprintAssignable, Category = "Fuel|Events")
@@ -25,10 +29,14 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+<<<<<<< HEAD
 public:	
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 
+=======
+
+>>>>>>> fix/assignment-compliance
 private:
 	UPROPERTY(EditAnywhere, Category = "Fuel", meta = (ClampMin = "0.0"))
 	float InitialFuel = 10.0f;

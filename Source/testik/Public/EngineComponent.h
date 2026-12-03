@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "EngineComponent.generated.h"
+
 class UFuelTankComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEngineStateChanged, bool, bRunning, bool, bOverheated);
@@ -13,7 +14,11 @@ class TESTIK_API UEngineComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
+<<<<<<< HEAD
 public:	
+=======
+public:
+>>>>>>> fix/assignment-compliance
 	UEngineComponent();
 
 	UPROPERTY(BlueprintAssignable, Category = "Engine|Events")
@@ -55,7 +60,11 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+<<<<<<< HEAD
 public:	
+=======
+public:
+>>>>>>> fix/assignment-compliance
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
