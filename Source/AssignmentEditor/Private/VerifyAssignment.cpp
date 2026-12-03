@@ -19,12 +19,16 @@ void Near(float Actual,float Expected,const FString& What,float Tolerance=.003f)
 void Config(UObject* O,FName Name,float V) { FindFProperty<FFloatProperty>(O->GetClass(),Name)->SetPropertyValue_InContainer(O,V); }
 struct Rig {
  UWorld* World; AActor* A; AActor* B; UEngineComponent* EA; UEngineComponent* EB; UFuelTankComponent* TA; UFuelTankComponent* TB; UUserWidget* UI;
- Rig(float Fuel=10,bool Missing=false) {
+ Rig(float Fuel=10,bool Missing=false,float InitialTemp=20,float MinTemp=20,float MinRate=.2f,float MaxRate=1) {
   World=UWorld::CreateWorld(EWorldType::Game,false); GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); World->InitializeActorsForPlay(FURL());
   UClass* Vehicle=LoadClass<AActor>(nullptr,TEXT("/Game/BP_Vehicle.BP_Vehicle_C"));
   A=World->SpawnActor<AActor>(Vehicle); B=World->SpawnActor<AActor>(Vehicle); A->Tags.Add(TEXT("Vehicle_A")); B->Tags.Add(TEXT("Vehicle_B"));
   EA=A->FindComponentByClass<UEngineComponent>(); EB=B->FindComponentByClass<UEngineComponent>(); TA=A->FindComponentByClass<UFuelTankComponent>(); TB=B->FindComponentByClass<UFuelTankComponent>();
   Config(TA,TEXT("InitialFuel"),Fuel); if(Missing){TA->DestroyComponent();TA=nullptr;}
+  Config(EA,TEXT("InitialTemperature"),InitialTemp);
+  Config(EA,TEXT("MinTemperature"),MinTemp);
+  Config(EA,TEXT("MinFuelConsumptionPerSecond"),MinRate);
+  Config(EA,TEXT("MaxFuelConsumptionPerSecond"),MaxRate);
   A->DispatchBeginPlay(); B->DispatchBeginPlay();
   UClass* Dashboard=LoadClass<UUserWidget>(nullptr,TEXT("/Game/WBP_EngineDashboard.WBP_EngineDashboard_C")); UI=NewObject<UUserWidget>(World,Dashboard); UI->Initialize(); Call(TEXT("Construct"));
  }
@@ -53,5 +57,44 @@ int32 VerifyAssignment(){
   Check(!R.EA->IsRunning()&&R.EA->IsOverheated(),FString::Printf(TEXT("frame independence dt=%.7f simultaneous flags"),Dt)); Near(R.TA->GetCurrentFuel(),0,TEXT("frame independence empty")); Near(R.EA->GetTemperature(),100,TEXT("frame independence threshold"));
  }
  {Rig R; R.EA->StartEngine(); R.EA->StartEngine(); R.EA->StopEngine(); R.EA->StopEngine(); R.EA->StartEngine(); Check(R.EA->IsRunning(),TEXT("repeated start stop remains usable")); Near(R.TA->ConsumeFuel(-1),0,TEXT("negative fuel request rejected")); Near(R.TA->ConsumeFuel(std::numeric_limits<float>::quiet_NaN()),0,TEXT("NaN fuel request rejected")); Near(R.TA->GetCurrentFuel(),10,TEXT("invalid requests leave stock")); R.EA->SetLoad(100); Near(R.EA->GetLoad(),10,TEXT("load upper clamp")); R.EA->SetLoad(-2); Near(R.EA->GetLoad(),0,TEXT("load lower clamp")); }
+ // Regression: configured temperatures below the default are respected.
+ {
+  Rig R(10, false, 15, 10);
+  Near(R.EA->GetTemperature(), 15, TEXT("custom initial temperature"));
+  R.Step(2);
+  Near(R.EA->GetTemperature(), 10, TEXT("custom minimum temperature"));
+  R.Load(50);
+  R.Click(TEXT("StartButton"));
+  R.Step(2);
+  Near(R.EA->GetTemperature(), 20, TEXT("heating from custom minimum"));
+  R.Click(TEXT("StopButton"));
+  R.Step(3);
+  Near(R.EA->GetTemperature(), 10, TEXT("cooling to custom minimum"));
+ }
+ // Regression: zero consumption is valid; changing load resumes consumption.
+ {
+  Rig R(10, false, 20, 20, 0, 1);
+  R.Click(TEXT("StartButton"));
+  R.Step(3);
+  Check(R.EA->IsRunning(), TEXT("zero consumption stays running"));
+  Near(R.TA->GetCurrentFuel(), 10, TEXT("zero consumption keeps fuel"));
+  R.Load(50);
+  R.Step(2);
+  Near(R.TA->GetCurrentFuel(), 9, TEXT("consumption resumes with load"));
+  Near(R.EA->GetTemperature(), 30, TEXT("heating after zero consumption"));
+ }
+ {
+  Rig R(10, false, 20, 20, 0, 0);
+  R.Load(100);
+  R.Click(TEXT("StartButton"));
+  R.Step(8);
+  Check(!R.EA->IsRunning() && R.EA->IsOverheated(), TEXT("zero consumption still overheats"));
+  Near(R.TA->GetCurrentFuel(), 10, TEXT("zero consumption overheat keeps fuel"));
+ }
+ {
+  Rig R(0, false, 20, 20, 0, 0);
+  R.Click(TEXT("StartButton"));
+  Check(!R.EA->IsRunning(), TEXT("empty tank blocks zero consumption start"));
+ }
  UE_LOG(LogTemp,Display,TEXT("ASSIGNMENT_VERIFICATION_FINISHED errors=%d (real components + compiled Blueprint events, deterministic ticks; visual PIE separate)"),Errors); return Errors?1:0;
 }
