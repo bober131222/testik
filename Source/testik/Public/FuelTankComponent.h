@@ -41,5 +41,5 @@ private:
 	float InitialFuel = 10.0f;
 
 	UPROPERTY(VisibleInstanceOnly, Category = "Fuel")
-	float CurrentFuel = 0.0f;
+	double CurrentFuel = 0.0;
 };

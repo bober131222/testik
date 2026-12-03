@@ -67,7 +67,7 @@ public:
 private:
 	void SetRunningState(bool bRunning);
 	void SetOverheatedState(bool bNewOverheated);
-	void UpdateTemperature(float RunningTime, float CoolingTime);
+	void UpdateTemperature(double RunningTime, double CoolingTime);
 
 	UPROPERTY(EditAnywhere, Category = "Engine|Temperature")
 	float OverheatTemperature = 100.0f;
@@ -91,7 +91,7 @@ private:
 	float CoolingRate = 5.0f;
 
 	UPROPERTY(VisibleInstanceOnly, Category = "Engine|Temperature")
-	float Temperature = 20.0f;
+	double Temperature = 20.0;
 
 	UPROPERTY(EditAnywhere, Category = "Engine", meta = (ClampMin = "0.0", ClampMax = "10.0", UIMin = "0.0", UIMax = "10.0"))
 	float InitialLoad = 0.0f;

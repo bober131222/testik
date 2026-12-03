@@ -130,36 +130,43 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 
 	const float Heating = FMath::IsFinite(MaxHeatingRate) ? FMath::Max(0.0f, MaxHeatingRate) : 10.0f;
 	const float HeatingPerSecond = Heating * (Load / 10.0f);
-	const float TimeToOverheat = Temperature >= OverheatTemperature ? 0.0f
+	const double TimeToOverheat = Temperature >= OverheatTemperature ? 0.0f
 		: (HeatingPerSecond > 0.0f ? (OverheatTemperature - Temperature) / HeatingPerSecond : MAX_flt);
-	const float TimeToEmpty = FuelTank->GetCurrentFuel() / FuelConsumptionPerSecond;
-	const float PlannedRunningTime = FMath::Min(DeltaTime, FMath::Min(TimeToOverheat, TimeToEmpty));
-	const float RequestedFuel = FuelConsumptionPerSecond * PlannedRunningTime;
+	const double TimeToEmpty = FuelTank->GetCurrentFuel() / FuelConsumptionPerSecond;
+	const double PlannedRunningTime = FMath::Min(static_cast<double>(DeltaTime), FMath::Min(TimeToOverheat, TimeToEmpty));
+	constexpr double ThresholdTimeTolerance = 1.e-5;
+    const bool bEmptiesThisFrame = TimeToEmpty <= DeltaTime + ThresholdTimeTolerance
+        && TimeToEmpty <= TimeToOverheat + ThresholdTimeTolerance;
+    // ConsumeFuel still clamps to the actual stock; drain rounding residue only
+    // when the calculated empty threshold belongs to this frame.
+    const float RequestedFuel = bEmptiesThisFrame ? MAX_flt : FuelConsumptionPerSecond * PlannedRunningTime;
 	const float ConsumedFuel = FuelTank->ConsumeFuel(RequestedFuel);
-	const float RunningTime = FMath::Clamp(ConsumedFuel / FuelConsumptionPerSecond, 0.0f, PlannedRunningTime);
-	if (TimeToOverheat <= DeltaTime && TimeToOverheat <= TimeToEmpty)
+	const double RunningTime = FMath::Clamp(static_cast<double>(ConsumedFuel) / FuelConsumptionPerSecond, 0.0, PlannedRunningTime);
+	// A tiny time tolerance handles float API conversions at coincident thresholds.
+    if (TimeToOverheat <= DeltaTime + ThresholdTimeTolerance && TimeToOverheat <= TimeToEmpty + ThresholdTimeTolerance)
 	{
 		// Reach the threshold before notifying listeners about the stop.
 		UpdateTemperature(RunningTime, 0.0f);
-		SetOverheatedState(true);
+		Temperature = FMath::Max(Temperature, static_cast<double>(OverheatTemperature));
+        SetOverheatedState(true);
 		UpdateTemperature(0.0f, DeltaTime - RunningTime);
 	}
 	else
 	{
 		UpdateTemperature(RunningTime, DeltaTime - RunningTime);
 	}
-	if (TimeToEmpty <= DeltaTime || ConsumedFuel < RequestedFuel || FuelTank->GetCurrentFuel() <= 0.0f)
+	if (TimeToEmpty <= DeltaTime + ThresholdTimeTolerance || ConsumedFuel < RequestedFuel || FuelTank->GetCurrentFuel() <= 0.0f)
 	{
 		StopEngine();
 	}
 }
 
-void UEngineComponent::UpdateTemperature(float RunningTime, float CoolingTime)
+void UEngineComponent::UpdateTemperature(double RunningTime, double CoolingTime)
 {
-	const float PreviousTemperature = Temperature;
+	const double PreviousTemperature = Temperature;
 	const float Heating = FMath::IsFinite(MaxHeatingRate) ? FMath::Max(0.0f, MaxHeatingRate) : 10.0f;
 	const float Cooling = FMath::IsFinite(CoolingRate) ? FMath::Max(0.0f, CoolingRate) : 5.0f;
-	Temperature = FMath::Max(MinTemperature,
+	Temperature = FMath::Max(static_cast<double>(MinTemperature),
 		Temperature + Heating * (Load / 10.0f) * RunningTime - Cooling * CoolingTime);
 	if (bOverheated && Temperature <= RestartTemperature)
 	{
@@ -170,4 +177,3 @@ void UEngineComponent::UpdateTemperature(float RunningTime, float CoolingTime)
 		OnTemperatureChanged.Broadcast(Temperature);
 	}
 }
-
