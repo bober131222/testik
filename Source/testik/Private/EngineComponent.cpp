@@ -126,15 +126,6 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		: TNumericLimits<double>::Max();
 	const double PlannedRunningTime = FMath::Min(static_cast<double>(DeltaTime), FMath::Min(TimeToOverheat, TimeToEmpty));
 	constexpr double ThresholdTimeTolerance = 1.e-5;
-<<<<<<< HEAD
-	const bool bEmptiesThisFrame = TimeToEmpty <= DeltaTime + ThresholdTimeTolerance
-		&& TimeToEmpty <= TimeToOverheat + ThresholdTimeTolerance;
-	// ConsumeFuel still clamps to the actual stock; drain rounding residue only
-	// when the calculated empty threshold belongs to this frame.
-	const float RequestedFuel = bEmptiesThisFrame ? MAX_flt : FuelConsumptionPerSecond * PlannedRunningTime;
-	const float ConsumedFuel = FuelTank->ConsumeFuel(RequestedFuel);
-	const double RunningTime = FMath::Clamp(static_cast<double>(ConsumedFuel) / FuelConsumptionPerSecond, 0.0, PlannedRunningTime);
-=======
 	const bool bEmptiesThisFrame = bConsumesFuel && TimeToEmpty <= DeltaTime + ThresholdTimeTolerance
 		&& TimeToEmpty <= TimeToOverheat + ThresholdTimeTolerance;
 	// Drain rounding residue only when the empty threshold belongs to this frame.
@@ -144,18 +135,13 @@ void UEngineComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const double RunningTime = bConsumesFuel
 		? FMath::Clamp(static_cast<double>(ConsumedFuel) / FuelConsumptionPerSecond, 0.0, PlannedRunningTime)
 		: PlannedRunningTime;
->>>>>>> fix/assignment-compliance
 	// A tiny time tolerance handles float API conversions at coincident thresholds.
 	if (TimeToOverheat <= DeltaTime + ThresholdTimeTolerance && TimeToOverheat <= TimeToEmpty + ThresholdTimeTolerance)
 	{
 		// Reach the threshold before notifying listeners about the stop.
 		UpdateTemperature(RunningTime, 0.0f);
 		Temperature = FMath::Max(Temperature, static_cast<double>(OverheatTemperature));
-<<<<<<< HEAD
 		SetOverheatedState(true);
-=======
-	    SetOverheatedState(true);
->>>>>>> fix/assignment-compliance
 		UpdateTemperature(0.0f, DeltaTime - RunningTime);
 	}
 	else
